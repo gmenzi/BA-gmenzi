@@ -1,0 +1,6 @@
+{
+    "nrf-connect.debugging.bindings": {
+        "${workspaceFolder}/build_patch": "Launch blinky_base/build_patch",
+        "${workspaceFolder}/build_patch/blinky_base": "Launch blinky_base/build_patch/blinky_base"
+    }
+}

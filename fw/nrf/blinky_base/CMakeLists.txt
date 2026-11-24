@@ -54,5 +54,9 @@ if(CONFIG_APP_PMIC)
 endif()
 
 
-# Part A of M5. Remove for a real MSP.
-target_compile_definitions(app PRIVATE WULPUS_LOOPBACK_TEST)
+
+# BOARD: ONLY ON THE DK. THE OWN BOARD (FILE_SUFFIX=patch) HAS A REAL MSP,
+# AND THE FAKE MSP THREAD WOULD PULSE ITS P1.7 (UUPS_TRIG).
+if(NOT "${FILE_SUFFIX}" STREQUAL "patch")
+	target_compile_definitions(app PRIVATE WULPUS_LOOPBACK_TEST)
+endif()

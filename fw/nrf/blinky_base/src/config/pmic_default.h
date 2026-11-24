@@ -104,17 +104,21 @@
               .en = MAX77654_REG_OFF, \
               .output_voltage_mV = 1800, \
           }, \
-          { /* M8: SBB1 = DVDD_3.3 */ \
-              .mode = MAX77654_SBB_MODE_BUCKBOOST, \
-              .active_discharge = false, \
-              .peak_current = MAX77654_SBB_PEAK_CURRENT_0A5, /* M8: NRF + MSP + RADIO PEAKS */ \
+          { /* M8: SBB1 = DVDD_3.3. OTP B STARTS IT AT 1.8 V IN BUCK MODE. ONLY THE */ \
+            /* VOLTAGE IS RAISED: SWITCHING THE MODE WHILE IT SUPPLIES THE NRF IS AVOIDED. */ \
+            /* BUCK NEEDS ~0.7 V HEADROOM: BELOW ~4.0 V AT V_SYS, DVDD SITS ~0.7 V UNDER THE */ \
+            /* BATTERY (E.G. 3.0 V AT 3.7 V). NRF AND MSP RUN DOWN TO 1.8 V. AFTER BRING-UP, */ \
+            /* TRY MAX77654_SBB_MODE_BUCKBOOST FOR A STABLE 3.3 V */ \
+              .mode = MAX77654_SBB_MODE_BUCK, \
+              .active_discharge = true, /* BRING-UP: AS IN OTP B */ \
+              .peak_current = MAX77654_SBB_PEAK_CURRENT_0A5, /* BRING-UP: KEEP 0.5 A. THE SCOPE SHOWED A V_SYS DIP TO ~2.2 V (UVLO) WHEN SBB1 ROSE: A LOWER PEAK LIMITS THE INPUT SURGE */ \
               .en = MAX77654_REG_ON,     /* M8: MUST BE ON, OTHERWISE THE NRF SWITCHES ITSELF OFF */ \
               .output_voltage_mV = 3300, /* M8 */ \
           }, \
           { /* M8: SBB2 = V_LED */ \
               .mode = MAX77654_SBB_MODE_BUCKBOOST, \
-              .active_discharge = false, \
-              .peak_current = MAX77654_SBB_PEAK_CURRENT_0A5, /* M8: PPG LED PULSES UP TO 124 MA */ \
+              .active_discharge = true, /* BRING-UP: AS IN OTP B */ \
+              .peak_current = MAX77654_SBB_PEAK_CURRENT_0A5, /* BRING-UP: 0.5 A, SEE SBB1. V_LED CAPACITORS (42 UF) BUFFER THE PPG LED PULSES */ \
               .en = MAX77654_REG_ON,     /* M8: MAXM86161 VLED */ \
               .output_voltage_mV = 4000, /* M8: ALLOWED 3.0-5.5 V. 4.0 V LEAVES HEADROOM FOR THE GREEN LED */ \
           }, \

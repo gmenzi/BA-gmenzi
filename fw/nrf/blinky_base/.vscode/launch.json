@@ -1,0 +1,19 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"type": "nrf-debug",
+			"request": "launch",
+			"name": "Launch blinky_base/build_patch",
+			"config": "${workspaceFolder}/build_patch",
+			"inferiors": []
+		},
+		{
+			"type": "nrf-debug",
+			"request": "launch",
+			"name": "Launch blinky_base/build_patch/blinky_base",
+			"config": "${workspaceFolder}/build_patch/blinky_base",
+			"inferiors": []
+		}
+	]
+}

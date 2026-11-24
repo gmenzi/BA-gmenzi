@@ -1,0 +1,193 @@
+/*
+ * OWN BOARD (BAGMENZI PATCH, FANSTEL BM20C MODULE) ON TOP OF THE
+ * NRF54LM20DK/NRF54LM20A/CPUAPP BOARD TARGET, AS FANSTEL RECOMMENDS.
+ *
+ * USED INSTEAD OF NRF54LM20DK_NRF54LM20A_CPUAPP.OVERLAY WHEN BUILDING WITH
+ * -DFILE_SUFFIX=patch (SEE BOARD WALKTHROUGH). EVERY PIN BELOW IS TAKEN
+ * FROM THE KICAD NETLIST OF BAGMENZI (M1 = BM20C).
+ *
+ * WHAT THE DK BOARD FILES STILL BRING IN AND WHY IT IS HARMLESS:
+ *  - LED0 (P1.22): main.c TOGGLES IT. P1.22 IS NOT CONNECTED ON THE BOARD.
+ *  - UART20 CONSOLE: TX P1.16 = TP1 "DBG_TX" ON THE BOARD, SAME PIN AS ON
+ *    THE DK. RX/RTS/CTS (P1.17-P1.19) ARE NOT CONNECTED.
+ *  - NFCT, RADIO, USBHS, CLOCKS: ON-CHIP OR INSIDE THE MODULE.
+ * P1.14 / P1.15 GO TO THE MSP'S RST/SBWTDIO AND TEST/SBWCLK (SPY-BI-WIRE).
+ * THE FIRMWARE MUST NOT DRIVE THEM: UNUSED PINS STAY INPUTS AFTER RESET.
+ */
+
+/* DK-ONLY NODES WHOSE PINS ARE USED DIFFERENTLY ON THE BOARD. */
+/delete-node/ &mx25r64;      /* SPI00 BELONGS TO THE MSP HERE */
+/delete-node/ &led3;         /* P1.28 = PPG SDA */
+/delete-node/ &button1;      /* P1.09 = PPG INTB */
+/delete-node/ &button3;      /* P0.05 = PMIC_IRQ */
+
+/ {
+	aliases {
+		/delete-property/ led3;
+		/delete-property/ sw1;
+		/delete-property/ sw3;
+		i2cb = &i2c21;  /* PPG, AS IN BIOGAP */
+		i2ca = &i2c30;  /* PMIC, AS IN SENSEI-SDK */
+	};
+
+	/* PMIC_BSP.C READS ADC CHANNEL 0 OF ZEPHYR,USER FOR THE PMIC'S AMUX. */
+	zephyr,user {
+		io-channels = <&adc 0>;
+	};
+
+	patch_outputs {
+		compatible = "gpio-leds";
+
+		link_ready: link_ready {
+			gpios = <&gpio2 6 GPIO_ACTIVE_HIGH>;
+			label = "LINK_READY to MSP P5.7";
+		};
+
+		uups_trig: uups_trig {
+			gpios = <&gpio1 11 GPIO_ACTIVE_HIGH>;
+			label = "UUPS_TRIG_IN to MSP P1.7";
+		};
+
+		ppg_sync: ppg_sync {
+			gpios = <&gpio1 12 GPIO_ACTIVE_LOW>;
+			label = "PPG_GPIO sync (R30 1k)";
+		};
+
+		/* NO TEST POINT ON THE BOARD: P1.27 IS AN UNCONNECTED MODULE PAD.
+		 * KEPT SO PPG_NEW_APPL.C BUILDS UNCHANGED. */
+		ppg_debug: ppg_debug {
+			gpios = <&gpio1 27 GPIO_ACTIVE_HIGH>;
+			label = "PPG debug toggle (not connected)";
+		};
+	};
+
+	patch_inputs {
+		compatible = "gpio-leds";
+
+		data_ready: data_ready {
+			gpios = <&gpio1 10 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+			label = "DATA_READY from MSP P6.0";
+		};
+
+		/* R28 47K PULL-UP ON THE BOARD, THE INTERNAL ONE IS AN EXTRA. */
+		ppg_intb: ppg_intb {
+			gpios = <&gpio1 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			label = "PPG_INT";
+		};
+
+		/* R34 100K PULL-UP ON THE BOARD. */
+		pmic_irq: pmic_irq {
+			gpios = <&gpio0 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			label = "PMIC_IRQ";
+		};
+	};
+};
+
+/* BM20C: FANSTEL RECOMMENDS 14.5 PF FOR THE MODULE'S 32 MHZ CRYSTAL
+ * (DK: 15 PF). THE 32 KHZ CRYSTAL IS ALSO INSIDE THE MODULE. */
+&hfxo {
+	load-capacitors = "internal";
+	load-capacitance-femtofarad = <14500>;
+};
+
+/* THE DC/DC INDUCTORS ARE INSIDE THE MODULE, SO THE DK'S DCDC MODE
+ * (VREGMAIN, NRF5X_REG_MODE_DCDC) STAYS AS IT IS. */
+
+/* PWM LED ON P1.25 IS NOT CONNECTED. */
+&pwm20 {
+	status = "disabled";
+};
+
+/* USB: J3 IS CONNECTED TO THE MODULE'S D+/D-, SO THE USB TRANSPORT WORKS HERE TOO. */
+&zephyr_udc0 {
+	cdc_acm_uart0: cdc_acm_uart0 {
+		compatible = "zephyr,cdc-acm-uart";
+		label = "Patch data link";
+	};
+};
+
+/* MSP430 ON SPI00: SCK P2.01, MOSI P2.02, MISO P2.04 (THE DK'S SPI00
+ * PINCTRL ALREADY USES THESE), CS P2.05 (ALREADY THE DK'S CS-GPIOS). */
+&spi00 {
+	status = "okay";
+	cs-gpios = <&gpio2 5 GPIO_ACTIVE_LOW>;
+
+	msp430: msp430@0 {
+		compatible = "vnd,spi-device";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(8)>;
+	};
+};
+
+&pinctrl {
+	/* PPG: SCL P1.07, SDA P1.28. R26/R27 4.7K PULL-UPS ON THE BOARD. */
+	i2c21_default: i2c21_default {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 1, 7)>,
+				<NRF_PSEL(TWIM_SDA, 1, 28)>;
+		};
+	};
+
+	i2c21_sleep: i2c21_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 1, 7)>,
+				<NRF_PSEL(TWIM_SDA, 1, 28)>;
+			low-power-enable;
+		};
+	};
+
+	/* PMIC: SCL P0.07, SDA P0.08. R32/R33 4.7K PULL-UPS ON THE BOARD. */
+	i2c30_default: i2c30_default {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 0, 7)>,
+				<NRF_PSEL(TWIM_SDA, 0, 8)>;
+		};
+	};
+
+	i2c30_sleep: i2c30_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 0, 7)>,
+				<NRF_PSEL(TWIM_SDA, 0, 8)>;
+			low-power-enable;
+		};
+	};
+};
+
+&i2c21 {
+	status = "okay";
+	pinctrl-0 = <&i2c21_default>;
+	pinctrl-1 = <&i2c21_sleep>;
+	pinctrl-names = "default", "sleep";
+	/* 400 KHZ: THE BOARD HAS REAL PULL-UPS, UNLIKE THE LAB PPG BOARD. */
+	clock-frequency = <I2C_BITRATE_FAST>;
+};
+
+/* TWIM30 SHARES ITS HARDWARE WITH UART30. */
+&uart30 {
+	status = "disabled";
+};
+
+&i2c30 {
+	status = "okay";
+	pinctrl-0 = <&i2c30_default>;
+	pinctrl-1 = <&i2c30_sleep>;
+	pinctrl-names = "default", "sleep";
+	clock-frequency = <I2C_BITRATE_FAST>;
+};
+
+/* PMIC_AMUX ON P1.05. SAME CHANNEL SETUP AS ON THE DK (SEE THE M8 OVERLAY). */
+&adc {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "okay";
+
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_2";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,vref-mv = <1800>;
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,input-positive = <NRF_SAADC_AIN5>; /* P1.05, CHECK IN THE PIN TABLE */
+		zephyr,resolution = <12>;
+	};
+};

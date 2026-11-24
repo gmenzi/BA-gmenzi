@@ -28,5 +28,29 @@ config APP_PMIC
 	     On the DK there is no MAX77654, so init fails and the app runs on.
 	  n: the PMIC keeps its factory (OTP) settings.
 
+# BRING-UP: SAFE, STAGED PMIC START (SEE pwr_safe_start() IN PWR.C).
+if APP_PMIC
+
+config APP_PMIC_START_DELAY_MS
+	int "Wait before the first PMIC write (ms)"
+	default 2000
+	help
+	  The PMIC keeps its OTP state during this time, so a debugger can
+	  always connect and reflash, even if a later PMIC step fails.
+
+config APP_PMIC_RAISE_DVDD
+	bool "Raise DVDD (SBB1) from 1.8 V to the configured voltage"
+	default y
+	help
+	  n: DVDD stays at the OTP 1.8 V. nRF, MSP and PPG logic run at 1.8 V.
+
+config APP_PMIC_VLED
+	bool "Switch on V_LED (SBB2) for the MAXM86161"
+	default y
+	help
+	  n: V_LED stays off and the PPG sensor is not powered.
+
+endif
+
 
 source "Kconfig.zephyr"

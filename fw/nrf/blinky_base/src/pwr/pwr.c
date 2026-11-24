@@ -47,6 +47,7 @@
 #include "pwr/pwr_common.h"
 
 #include "max77654.h"
+#include "max77654_reg.h"
 
 #include <string.h>
 #include <zephyr/drivers/gpio.h>
@@ -137,6 +138,159 @@ static int pmic_irq_init(void)
 	return 0;
 }
 
+// ======== Safe start ============================================================================
+
+/*
+ * BRING-UP (23.11.2026): THE FIRST FIRMWARE WROTE THE WHOLE PMIC CONFIGURATION AT
+ * ONCE (max77654_init()): SBB1 1.8 -> 3.3 V AND SBB2 0 -> 4.0 V AT THE SAME TIME,
+ * BOTH WITH 0.5 A PEAK CURRENT. ON THE OWN BOARD THE PMIC THEN SHUT DOWN WITHIN
+ * MILLISECONDS AFTER EVERY BOOT (nRST LOW, DVDD BACK AT THE OTP 1.8 V), AND THE
+ * DEBUGGER NO LONGER GOT A WINDOW TO CONNECT. THIS START AVOIDS BOTH:
+ *  1. WAIT CONFIG_APP_PMIC_START_DELAY_MS BEFORE THE FIRST PMIC WRITE. THE PMIC
+ *     IS STILL IN ITS OTP STATE THEN, SO A DEBUGGER CAN ALWAYS CONNECT AND
+ *     REFLASH, WHATEVER GOES WRONG LATER.
+ *  2. READ AND PRINT ERCFLAG FIRST: WHY THE PMIC LAST RESET OR SWITCHED OFF.
+ *  3. CHANGE ONE THING AT A TIME, WITH A MARKER BEFORE EACH STEP. THE LAST
+ *     MARKER IN THE RTT LOG SHOWS WHICH STEP THE PMIC DID NOT SURVIVE.
+ *     printk() GOES STRAIGHT TO RTT, LOG_*() IS DEFERRED AND CAN BE LOST.
+ *  4. SBB1 IS RAISED IN 100 MV STEPS INSTEAD OF ONE 1.5 V JUMP. SBB2 (V_LED)
+ *     IS SWITCHED ON ONLY AFTERWARDS, AND CAN BE LEFT OFF (CONFIG_APP_PMIC_VLED).
+ */
+
+#define PWR_OTP_SBB1_MV 1800U /* MAX77654B OTP: SBB1 STARTS AT 1.8 V, FORCED ON */
+#define PWR_SBB_MIN_MV 800U   /* LOWEST SBB OUTPUT VOLTAGE (DATASHEET, 50 MV STEPS) */
+
+static void pwr_stage(const char *msg)
+{
+  printk("PMIC STAGE: %s\n", msg);
+  k_msleep(20); /* GIVE RTT TIME TO SHIP THE LINE BEFORE THE NEXT STEP */
+}
+
+/* READ WHAT THE PMIC IS DOING NOW. AFTER A COLD START THIS IS THE OTP STATE
+ * (SBB1 1.8 V ON, SBB2 OFF). AFTER A WARM RESET OF THE NRF (FLASH, RESET BUTTON,
+ * CRASH) THE PMIC KEEPS RUNNING WITH THE LAST FIRMWARE'S VALUES (E.G. 3.3 V AND
+ * 4.0 V). STARTING FROM THE OTP VALUES THEN WOULD PULL DVDD DOWN TO 1.8 V AND
+ * SWITCH V_LED OFF, ONLY TO RAMP THEM UP AGAIN (SEEN ON THE SCOPE 24.11.2026). */
+static int pwr_read_sbb(uint8_t reg_a, uint8_t reg_b, uint32_t *mV, bool *on)
+{
+  uint8_t a = 0, b = 0;
+  if (pmic_h.read_regs(reg_a, 1, &a) != E_MAX77654_SUCCESS ||
+      pmic_h.read_regs(reg_b, 1, &b) != E_MAX77654_SUCCESS) {
+    return -1;
+  }
+  *mV = PWR_SBB_MIN_MV + 50U * (a & MAX77654__REG_CNFG_SBB1_A__FIELD_TV_SBB);
+  *on = (b & MAX77654__REG_CNFG_SBB1_B__FIELD_EN_SBB) == MAX77654_REG_ON;
+  return 0;
+}
+
+/* MOVE ONE SBB FROM from_mV TO to_mV IN 100 MV STEPS, 2 MS APART. */
+static __maybe_unused int pwr_ramp_sbb(max77654_sbb_t sbb, uint32_t from_mV, uint32_t to_mV)
+{
+  uint32_t mV = from_mV;
+  while (mV != to_mV) {
+    if (to_mV > mV) {
+      mV = (to_mV - mV > 100U) ? mV + 100U : to_mV;
+    } else {
+      mV = (mV - to_mV > 100U) ? mV - 100U : to_mV;
+    }
+    pmic_h.conf.sbb_conf[sbb].output_voltage_mV = mV;
+    if (max77654_config_sbb(&pmic_h, sbb) != E_MAX77654_SUCCESS) {
+      LOG_ERR("SBB%d step to %u mV failed", (int)sbb, mV);
+      return -1;
+    }
+    k_msleep(2);
+  }
+  return 0;
+}
+
+static int pwr_safe_start(void)
+{
+  /* KEEP THE TARGET VALUES, START FROM A CONFIGURATION THAT CHANGES NO RAIL. */
+  const uint32_t sbb1_target_mV = pmic_h.conf.sbb_conf[1].output_voltage_mV;
+  const uint32_t sbb2_target_mV = pmic_h.conf.sbb_conf[2].output_voltage_mV;
+  const max77654_en_t sbb2_target_en = pmic_h.conf.sbb_conf[2].en;
+
+  printk("PMIC: waiting %d ms before the first PMIC write (debugger window)\n",
+         CONFIG_APP_PMIC_START_DELAY_MS);
+  k_msleep(CONFIG_APP_PMIC_START_DELAY_MS);
+
+  /* 1. ERCFLAG BEFORE ANY WRITE. READING CLEARS IT. A FAILED READ MEANS NO PMIC
+   *    (THE DK) OR AN I2C PROBLEM: THEN NOTHING IS WRITTEN AT ALL. */
+  struct max77654_erc erc = {0};
+  if (max77654_get_erc_flags(&pmic_h, &erc) != E_MAX77654_SUCCESS) {
+    LOG_ERR("PMIC not reachable on I2C, nothing written");
+    return -1;
+  }
+  printk("PMIC last event: wdt_rst=%d wdt_off=%d sft_crst=%d sft_off=%d mrst=%d "
+         "sysuvlo=%d sysovlo=%d tovld=%d\n",
+         erc.wdt_rst, erc.wdt_off, erc.sft_crst_f, erc.sft_off_f, erc.mrst, erc.sysuvlo,
+         erc.sysovlo, erc.tovld);
+
+  /* 2. WHERE THE RAILS ARE NOW (COLD START: OTP, WARM RESET: LAST FIRMWARE). */
+  uint32_t sbb1_now_mV = PWR_OTP_SBB1_MV, sbb2_now_mV = PWR_SBB_MIN_MV;
+  bool sbb1_on = true, sbb2_on = false;
+  if (pwr_read_sbb(MAX77654__REG_CNFG_SBB1_A, MAX77654__REG_CNFG_SBB1_B, &sbb1_now_mV, &sbb1_on) != 0 ||
+      pwr_read_sbb(MAX77654__REG_CNFG_SBB2_A, MAX77654__REG_CNFG_SBB2_B, &sbb2_now_mV, &sbb2_on) != 0) {
+    LOG_ERR("reading the SBB settings failed, nothing written");
+    return -1;
+  }
+  printk("PMIC now: SBB1 %u mV, SBB2 %s %u mV\n", sbb1_now_mV, sbb2_on ? "on" : "off", sbb2_now_mV);
+
+  /* 3. EVERYTHING EXCEPT THE RAILS: CID CHECK, GLOBAL, CHARGER, SBB0/LDOS OFF,
+   *    INTERRUPTS, GPIOS. SBB1 AND SBB2 ARE WRITTEN WITH THEIR CURRENT STATE,
+   *    SO NO RAIL MOVES HERE. */
+  pmic_h.conf.sbb_conf[1].output_voltage_mV = sbb1_now_mV;
+  pmic_h.conf.sbb_conf[2].output_voltage_mV = sbb2_now_mV;
+  pmic_h.conf.sbb_conf[2].en = sbb2_on ? MAX77654_REG_ON : MAX77654_REG_OFF;
+  pwr_stage("1 config without rail changes");
+  if (max77654_init(&pmic_h) != E_MAX77654_SUCCESS) {
+    LOG_ERR("Driver init failed.");
+    return -1;
+  }
+  pwr_stage("1 done");
+
+  /* 4. DVDD: CURRENT VALUE -> TARGET IN 100 MV STEPS. */
+#if defined(CONFIG_APP_PMIC_RAISE_DVDD)
+  pwr_stage("2 move DVDD (SBB1) to target");
+  if (pwr_ramp_sbb(MAX77654_SBB1, sbb1_now_mV, sbb1_target_mV) != 0) {
+    return -1;
+  }
+  pwr_stage("2 done, DVDD at target");
+#else
+  ARG_UNUSED(sbb1_target_mV);
+  pwr_stage("2 skipped, DVDD stays where it is (CONFIG_APP_PMIC_RAISE_DVDD=n)");
+#endif
+
+  /* 5. V_LED (SBB2) LAST, ON ITS OWN. A SINGLE 1.8 -> 3.3 V JUMP ON SBB1 PULLED
+   *    V_SYS BELOW UVLO, 100 MV STEPS ONLY DIP IT BY ~0.25 V (24.11.2026). SO SBB2
+   *    IS SWITCHED ON AT ITS LOWEST VOLTAGE AND RAISED IN THE SAME STEPS. */
+#if defined(CONFIG_APP_PMIC_VLED)
+  if (!sbb2_on) {
+    pwr_stage("3 switch on V_LED (SBB2) at its minimum");
+    sbb2_now_mV = PWR_SBB_MIN_MV;
+    pmic_h.conf.sbb_conf[2].output_voltage_mV = sbb2_now_mV;
+    pmic_h.conf.sbb_conf[2].en = sbb2_target_en;
+    if (max77654_config_sbb(&pmic_h, MAX77654_SBB2) != E_MAX77654_SUCCESS) {
+      LOG_ERR("SBB2 config failed");
+      return -1;
+    }
+    k_msleep(2);
+  }
+  pwr_stage("3 move V_LED to target");
+  if (pwr_ramp_sbb(MAX77654_SBB2, sbb2_now_mV, sbb2_target_mV) != 0) {
+    return -1;
+  }
+  pwr_stage("3 done, V_LED on");
+#else
+  ARG_UNUSED(sbb2_target_mV);
+  ARG_UNUSED(sbb2_target_en);
+  pwr_stage("3 skipped, V_LED unchanged (CONFIG_APP_PMIC_VLED=n)");
+#endif
+
+  LOG_INF("driver init OK.");
+  return 0;
+}
+
 // ======== Functions ==============================================================================
 
 int pwr_init() {
@@ -155,22 +309,10 @@ int pwr_init() {
 
   /* M8: NO max77654_reset() HERE, SEE THE TOP OF THIS FILE. */
 
-  if (max77654_init(&pmic_h) != E_MAX77654_SUCCESS) {
-    LOG_ERR("Driver init failed.");
+  /* BRING-UP: SAFE, STAGED START. SEE pwr_safe_start() ABOVE. */
+  if (pwr_safe_start() != 0) {
     err = -1;
     goto cleanup;
-  }
-
-  LOG_INF("driver init OK.");
-
-  /* M8: WHY THE PMIC LAST RESET OR SWITCHED OFF (WATCHDOG, BUTTON, UVLO, ...).
-   * READING CLEARS THE FLAGS. */
-  struct max77654_erc erc = {0};
-  if (max77654_get_erc_flags(&pmic_h, &erc) == E_MAX77654_SUCCESS) {
-    LOG_INF("PMIC last event: wdt_rst=%d wdt_off=%d sft_crst=%d sft_off=%d mrst=%d "
-            "sysuvlo=%d sysovlo=%d tovld=%d",
-            erc.wdt_rst, erc.wdt_off, erc.sft_crst_f, erc.sft_off_f, erc.mrst, erc.sysuvlo,
-            erc.sysovlo, erc.tovld);
   }
 
   /* M8: CLEAR OLD INTERRUPT FLAGS BEFORE ARMING, SO nIRQ IS HIGH. */
