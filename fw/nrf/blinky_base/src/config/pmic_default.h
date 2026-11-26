@@ -120,7 +120,7 @@
               .active_discharge = true, /* BRING-UP: AS IN OTP B */ \
               .peak_current = MAX77654_SBB_PEAK_CURRENT_0A5, /* BRING-UP: 0.5 A, SEE SBB1. V_LED CAPACITORS (42 UF) BUFFER THE PPG LED PULSES */ \
               .en = MAX77654_REG_ON,     /* M8: MAXM86161 VLED */ \
-              .output_voltage_mV = 4400, /* M8: ALLOWED 3.0-5.5 V.*/ \
+              .output_voltage_mV = 4400, /* M8: ALLOWED 3.0-5.5 V. 4.4V already gives maximum current, so no need to go higher */ \
           }, \
       }, \
  \

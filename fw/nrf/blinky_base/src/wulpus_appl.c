@@ -156,6 +156,19 @@ static volatile bool wulpus_active     = false;
  */
 static volatile bool wulpus_forward    = false;
 
+/* BOARD (26.11.2026), STOP BEHAVIOUR: BIOGUI'S STOP SEQUENCE IS PPG STOP, WULPUS
+ * STOP (42), THEN THE RESTART PACKAGE (0xFB). THE MSP NEEDS THAT 0xFB IN ONE SPI
+ * TRANSFER TO LEAVE ITS ACQUISITION LOOP, SO HOST_LINK_RDY STILL GOES HIGH FOR IT.
+ * BUT AFTERWARDS IT USED TO STAY HIGH, AND THE MSP KEPT FETCHING THE 0xFB AS A
+ * "CONFIG" (~85 TRANSFERS/S) UNTIL THE NEXT START. NOW THE FIRST PACKAGE AFTER A
+ * STOP IS DELIVERED IN ONE TRANSFER, THEN HOST_LINK_RDY GOES LOW AGAIN AND THE MSP
+ * WAITS IDLE (CPU IN LOW-POWER MODE). START (41, 0xFB, 0xFA) IS UNCHANGED. */
+static volatile bool wulpus_stopping   = false; /* SET BY wulpus_stop() */
+/* LOWER THE LINK ONCE wulpus_frame_total REACHES THIS VALUE (0 = NOT ARMED). IT IS
+ * SET TO "CURRENT + 2": A TRANSFER THAT WAS ALREADY RUNNING WHEN THE 0xFB ARRIVED
+ * STILL CARRIED THE OLD BUFFER, SO THE LINK STAYS UP FOR ONE MORE TRANSFER. */
+static volatile uint32_t wulpus_drop_link_at = 0;
+
 static atomic_t wulpus_frame_total;
 static atomic_t wulpus_loopback_errors;
 
@@ -258,6 +271,16 @@ static void wulpus_spi_thread(void *a, void *b, void *c)
         }
 
         atomic_inc(&wulpus_frame_total);
+
+        /* BOARD: THE MSP HAS NOW RECEIVED THE RESTART PACKAGE THAT FOLLOWED A STOP. */
+        if (wulpus_drop_link_at != 0 &&
+            (uint32_t)atomic_get(&wulpus_frame_total) >= wulpus_drop_link_at) {
+            wulpus_drop_link_at = 0;
+            wulpus_active       = false;
+            gpio_pin_set_dt(&host_link_rdy, 0);
+            LOG_INF("WULPUS restart delivered after stop – HOST_LINK_RDY LOW");
+            continue;
+        }
 
         if (!wulpus_forward) {
             continue;
@@ -486,6 +509,14 @@ void wulpus_set_msp_config(const uint8_t *config, uint16_t len)
     msp_conf_received = true;
     wulpus_active     = true;
 
+    /* BOARD: FIRST PACKAGE AFTER A STOP: DELIVER IT ONCE, THEN DROP THE LINK. */
+    if (wulpus_stopping) {
+        wulpus_stopping     = false;
+        wulpus_drop_link_at = (uint32_t)atomic_get(&wulpus_frame_total) + 2U;
+    } else {
+        wulpus_drop_link_at = 0;   /* A NEW START: NEVER DROP THE LINK DURING STREAMING */
+    }
+
     /* Assert HOST_LINK_RDY → MSP430 will start sending US frames */
     gpio_pin_set_dt(&host_link_rdy, 1);
 
@@ -504,6 +535,8 @@ void wulpus_stop(void)
     wulpus_active     = false;
     wulpus_forward    = false;
     msp_conf_received = false;
+    wulpus_stopping   = true;   /* BOARD: SEE wulpus_drop_link_at */
+    wulpus_drop_link_at = 0;
 
     gpio_pin_set_dt(&host_link_rdy, 0);
 
