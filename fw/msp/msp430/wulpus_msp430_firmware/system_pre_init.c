@@ -97,10 +97,12 @@ int system_pre_init(void)
 	// GPIO set to output and pulled to low as standard for best energy efficiency
 	// The GPIOS that are used are enabled in main.c
     P1OUT = 0;
-    P1DIR = 0xFF;
+    P1DIR = 0xFF & ~BIT7;                       // P1.7 ;
+    P1REN |= BIT7;                              // PULL-DOWN,
 
     P2OUT = 0;
-    P2DIR = 0xFF;
+    P2DIR = 0xFF & ~(BIT0 | BIT1);              // P2.0/P2.1 BSL ;
+    P2REN |= BIT0 | BIT1;                       // PULL-DOWN,
 
     P3OUT = 0;
     P3DIR = 0xFF;
@@ -109,7 +111,7 @@ int system_pre_init(void)
     P4DIR = 0xFF;
 
     P5OUT = 0;
-    P5DIR = 0xFF;
+    P5DIR = 0xFF & ~(BIT0 | BIT2 | BIT3 | BIT7); // P5.0 MOSI, P5.2 SCLK, P5.3 CS, P5.7 LINK_READY: FROM THE NRF;
 
     P6OUT = 0;
     P6DIR = 0xFF;

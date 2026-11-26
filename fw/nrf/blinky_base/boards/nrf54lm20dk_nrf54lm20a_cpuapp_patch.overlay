@@ -7,7 +7,9 @@
  * FROM THE KICAD NETLIST OF BAGMENZI (M1 = BM20C).
  *
  * WHAT THE DK BOARD FILES STILL BRING IN AND WHY IT IS HARMLESS:
- *  - LED0 (P1.22): main.c TOGGLES IT. P1.22 IS NOT CONNECTED ON THE BOARD.
+ *  - LED0 (P1.22) IS DELETED BELOW: ON THE BOARD P1.22 IS BSL.UART_RX TO MSP P2.1
+ *    (BM20C PAD H5). AN EARLIER VERSION OF THIS COMMENT WRONGLY SAID "NOT CONNECTED";
+ *    TOGGLING THE LED FOUGHT THE MSP'S OUTPUT EVERY SECOND (FOUND 25.11.2026).
  *  - UART20 CONSOLE: TX P1.16 = TP1 "DBG_TX" ON THE BOARD, SAME PIN AS ON
  *    THE DK. RX/RTS/CTS (P1.17-P1.19) ARE NOT CONNECTED.
  *  - NFCT, RADIO, USBHS, CLOCKS: ON-CHIP OR INSIDE THE MODULE.
@@ -18,11 +20,14 @@
 /* DK-ONLY NODES WHOSE PINS ARE USED DIFFERENTLY ON THE BOARD. */
 /delete-node/ &mx25r64;      /* SPI00 BELONGS TO THE MSP HERE */
 /delete-node/ &led3;         /* P1.28 = PPG SDA */
+/delete-node/ &led0;         /* P1.22 = BSL.UART_RX TO MSP P2.1 */
 /delete-node/ &button1;      /* P1.09 = PPG INTB */
 /delete-node/ &button3;      /* P0.05 = PMIC_IRQ */
 
 / {
 	aliases {
+		/delete-property/ led0;
+		/delete-property/ mcuboot-led0;
 		/delete-property/ led3;
 		/delete-property/ sw1;
 		/delete-property/ sw3;
