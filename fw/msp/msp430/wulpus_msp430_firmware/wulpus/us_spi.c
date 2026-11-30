@@ -21,7 +21,7 @@
 
 #include "driverlib.h"
 #include "us_spi.h"
-
+#include "ts_measure.h"   /* TS_MEASURE: TEST CODE */
 // Buffers for US data
 uint8_t s_rx_buf_1[BYTES_PR_XFER_TX] = {0};
 
@@ -75,6 +75,7 @@ void usWaitForSpiDmaRx(void)
     // Save global interrupt status
     uint16_t gieStatus = ( __get_SR_register() & GIE);
 
+    tsMeasureStop();    /* TS_MEASURE: DATA_READY GOES HIGH NEXT */
     // Generate "Data ready" signal for SPI master which will initiate the SPI transfer
     GPIO_setOutputHighOnPin(GPIO_PORT_DATA_READY, GPIO_PIN_DATA_READY);
 

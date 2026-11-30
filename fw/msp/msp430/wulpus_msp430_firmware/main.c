@@ -23,6 +23,20 @@
 
 #include "uslib_timers_isrs.h"
 
+#include "ts_measure.h"   /* TS_MEASURE: TEST CODE */
+#if TS_MEASURE
+#include "driverlib.h"
+/* TS_MEASURE: GLOBALS, READ THEM IN CCS */
+volatile uint16_t ts_t0;
+volatile bool     ts_armed;
+volatile uint16_t ts_last;
+volatile uint16_t ts_min;
+volatile uint16_t ts_max;
+volatile uint32_t ts_sum;
+volatile uint32_t ts_count;
+volatile uint32_t ts_smclk_hz;
+#endif
+
 //// LOCAL MACRO DEFINITIONS AND VARIABLES ////
 
 // First two Bytes of the measurement header
@@ -132,6 +146,11 @@ void configAfterPowerUp(void)
     timerSlowInit();
     timerFastInit();
     timerUsDelayInit();
+    /* TS_MEASURE: START TA3 AND STORE THE SMCLK FREQUENCY */
+    tsMeasureInit();
+    #if TS_MEASURE
+    ts_smclk_hz = CS_getSMCLK();
+    #endif
 
     // Hook timers-related callback
 

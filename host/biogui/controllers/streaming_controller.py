@@ -150,7 +150,8 @@ class _FileWriterWorker(QObject):
     def closeFile(self) -> None:
         """Close the file."""
         # Check if file is empty
-        if next(iter(self._tempData.values()))["nSampTs"] == 0:
+        # adjustment, so it saves also when no US frames but PPG arrive.
+        if all(d["nSampTs"] == 0 for d in self._tempData.values()):
             self._resetTempFiles()
             return
 

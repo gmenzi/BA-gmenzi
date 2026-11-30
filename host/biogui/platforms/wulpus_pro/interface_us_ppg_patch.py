@@ -47,6 +47,8 @@ from biogui.utils import InterfaceModule, PlatformConfig
 
 logger = logging.getLogger(__name__)
 
+# -gm TRUE: START ONLY PPG (NO WULPUS / MSP CONFIG), E.G. CROSSTALK REFERENCE
+PPG_ONLY = False   
 
 # ── WULPUS configuration ───────────────────────────────────────────────────
 wulpus_config = create_default_biceps_wulpus_uss_config()
@@ -88,9 +90,10 @@ _WULPUS_META_TS_OFF  = 3    # microsecond timestamp (uint32 LE)
 # ── Module-level interface contract ───────────────────────────────────────
 packetSize: int = _BLE_PACKET_SIZE
 
-startSeq: list[bytes | float] = [
+startSeq: list[bytes | float] = ([
     #bytes([20, 1, 0]),                       # SET_BOARD_STATE → Nordic streaming
-    _PPG_START,                                #start _PPG_STREAMING
+    _PPG_START] if PPG_ONLY else [
+    _PPG_START,                                 #start _PPG_STREAMING
     0.2,
     bytes([41]),
     0.2,
@@ -98,7 +101,7 @@ startSeq: list[bytes | float] = [
     0.5,
     wulpus_config.get_conf_package(),        # MSP430 config + start
 ]
-
+)
 stopSeq: list[bytes | float] = [
     _PPG_STOP,                             # STOP_PPG_STREAMING
     bytes([42]),                            # STOP_WULPUS_STREAMING
@@ -356,12 +359,15 @@ def _configure_ppg_wulpus_module(
             if not new_sig:
                 raise ValueError("No active RX configurations found.")
 
-            new_start = [ #-gm
-                new_ppg.get_start_package(), 0.2,
-                bytes([41]), 0.2,
-                new_cfg.get_restart_package(), 0.5,
-                new_cfg.get_conf_package(),
-            ]
+            new_start = (
+                [new_ppg.get_start_package()] if PPG_ONLY else [ #-gm
+                    new_ppg.get_start_package(), 0.2,
+                    bytes([41]), 0.2,
+                    new_cfg.get_restart_package(), 0.5,
+                    new_cfg.get_conf_package(),
+                ]
+            )
+
             new_stop = [_PPG_STOP, bytes([42]), new_cfg.get_restart_package()]
 
             g = dict(interface_module.decodeFn.__globals__)

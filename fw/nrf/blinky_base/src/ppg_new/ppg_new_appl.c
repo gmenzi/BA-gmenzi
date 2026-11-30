@@ -174,6 +174,23 @@ static uint32_t               ppg_batch_timestamp = 0;
  * NEXT BATCH (32 MS AT 125 HZ), LONG AFTER THE COPY. */
 static volatile uint32_t      ppg_intb_ts = 0;
 
+/* PPG_OFFSET_TEST: TEST CODE. MEASURES DELTA_INTB = t(INTB) - t(LAST SYNC
+ * EDGE), I.E. FROM THE TRIGGER OF THE 4TH SAMPLE OF A BATCH TO "BATCH IN THE
+ * FIFO". BOTH TIMESTAMPS ARE TAKEN IN INTERRUPT CONTEXT. THE STATISTICS ARE
+ * PRINTED EVERY PPG_OFFSET_REPORT_PKTS PACKETS. SET TO 0 TO REMOVE. */
+#define PPG_OFFSET_TEST         1
+#define PPG_OFFSET_REPORT_PKTS  250U   /* 250 PACKETS = 8 S AT 125 HZ */
+
+#if PPG_OFFSET_TEST
+static volatile uint32_t ppg_sync_ts       = 0;  /* LAST SYNC EDGE (µS) */
+static volatile uint32_t ppg_sync_since    = 0;  /* SYNC EDGES SINCE LAST INTB */
+static volatile uint32_t ppg_off_min       = UINT32_MAX;
+static volatile uint32_t ppg_off_max       = 0;
+static volatile uint64_t ppg_off_sum       = 0;
+static volatile uint32_t ppg_off_cnt       = 0;
+static volatile uint32_t ppg_off_bad_count = 0;  /* BATCHES WITH != 4 SYNC EDGES */
+#endif
+
 /*
  * Shared FIFO queue – cleared and re-used for each channel read in turn.
  */
@@ -243,6 +260,22 @@ static void ppg_intb_isr(const struct device *dev,
     ARG_UNUSED(pins);
     /* TIMESTAMP IN THE ISR: NO THREAD-SCHEDULING LATENCY */
     ppg_intb_ts = k_cyc_to_us_floor32(k_cycle_get_32());
+
+#if PPG_OFFSET_TEST
+    /* PPG_OFFSET_TEST: DELTA FROM THE LAST SYNC EDGE (WRAP-SAFE) */
+    if (ppg_sync_since != 0U) {
+        uint32_t d = ppg_intb_ts - ppg_sync_ts;
+        if (d < ppg_off_min) { ppg_off_min = d; }
+        if (d > ppg_off_max) { ppg_off_max = d; }
+        ppg_off_sum += d;
+        ppg_off_cnt++;
+        if (ppg_sync_since != PPG_SAMPLES_PER_PKT) {
+            ppg_off_bad_count++;
+        }
+    }
+    ppg_sync_since = 0U;
+#endif
+
     k_sem_give(&ppg_intb_sem);
 }
 
@@ -259,6 +292,11 @@ static void ppg_timer_handler(struct k_timer *timer)
     ARG_UNUSED(timer);
     /* Active-low pulse: gpio_pin_set_dt value 1 → pin LOW (active). */
     gpio_pin_set_dt(&ppg_sync_gpio, 1);
+#if PPG_OFFSET_TEST
+    /* PPG_OFFSET_TEST: TIMESTAMP OF THE FALLING SYNC EDGE */
+    ppg_sync_ts = k_cyc_to_us_floor32(k_cycle_get_32());
+    ppg_sync_since++;
+#endif
     k_busy_wait(100U);
     gpio_pin_set_dt(&ppg_sync_gpio, 0);
 }
@@ -650,6 +688,29 @@ static void ppg_streaming_thread(void *arg1, void *arg2, void *arg3)
 
             /* Assemble and send one combined packet for all sensors. */
             ppg_send_combined_packet();
+
+#if PPG_OFFSET_TEST
+            /* PPG_OFFSET_TEST: PRINT AND RESET THE STATISTICS. THE COPY IS
+             * TAKEN WITH INTERRUPTS LOCKED SO THE ISR CANNOT CHANGE IT HALFWAY. */
+            if (ppg_off_cnt >= PPG_OFFSET_REPORT_PKTS) {
+                unsigned int key = irq_lock();
+                uint32_t mn  = ppg_off_min;
+                uint32_t mx  = ppg_off_max;
+                uint64_t sum = ppg_off_sum;
+                uint32_t cnt = ppg_off_cnt;
+                uint32_t bad = ppg_off_bad_count;
+                ppg_off_min = UINT32_MAX;
+                ppg_off_max = 0;
+                ppg_off_sum = 0;
+                ppg_off_cnt = 0;
+                ppg_off_bad_count = 0;
+                irq_unlock(key);
+
+                LOG_INF("PPG OFFSET sync->INTB: mean %u us, min %u us, max %u us, n %u, batches with !=%u syncs: %u",
+                        (unsigned)(sum / cnt), (unsigned)mn, (unsigned)mx,
+                        (unsigned)cnt, (unsigned)PPG_SAMPLES_PER_PKT, (unsigned)bad);
+            }
+#endif
 
             if (++ppg_debug_toggle_cnt >= PPG_DEBUG_TOGGLE_PKTS) {
                 ppg_debug_toggle_cnt = 0;
