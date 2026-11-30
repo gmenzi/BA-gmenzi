@@ -3773,6 +3773,29 @@
 		)
 		(uuid "0aa1a25a-d95e-45d6-926e-c84c3d09020e")
 	)
+	(text_box "Future Work:\n\nTo have both PPG Modules working use a second I2C bus. \nP1.13 (H3) as PPG2_i2C.SDA\nP1.24 (G4) as PPG2_I2C.SCL\nP1.30 (J5) as PPG2_INT\nthe sync pin is shared between the two modules\ninstance: i2c22\n"
+		(exclude_from_sim no)
+		(at 116.84 137.16 0)
+		(size 39.37 22.86)
+		(margins 0.9525 0.9525 0.9525 0.9525)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(type color)
+			(color 58 255 254 1)
+		)
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.254)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "ab0ff9b7-3b0e-4504-9564-91eb65abbe3f")
+	)
 	(junction
 		(at 151.13 71.12)
 		(diameter 0)

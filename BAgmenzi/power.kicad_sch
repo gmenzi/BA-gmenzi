@@ -4108,7 +4108,7 @@
 	(text_box "SBB0: -> wird nie eingeschaltet! Disable the output (CNFG_SBBx_B.EN_SBBx[2:0] = 0x4 or 0x5)\nSBB1: VD_NRF und VD_MSP = 3.3V\nSBB2: V_LED = 4.4V\n\nAll from V_SYS\nSBB1 starts at 1.8V, turns on nRF, then nRF switches SBB1 to 3.3V"
 		(exclude_from_sim no)
 		(at 236.22 167.64 0)
-		(size 41.91 22.86)
+		(size 41.91 21.59)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width 0)
@@ -4170,7 +4170,7 @@
 	)
 	(text_box "V_IN needs to be min. 3.5V for the LDO to generate a stable 3.3V out. \nWe Read charge with nRF (PMIC AMUX)to ensure charge. "
 		(exclude_from_sim no)
-		(at 173.99 217.17 0)
+		(at 173.99 218.44 0)
 		(size 24.13 12.7)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
@@ -4191,7 +4191,28 @@
 		)
 		(uuid "87ae1828-f2df-4eec-ad6d-b6e0cc9264ec")
 	)
-	(text_box "LDO wird nicht benötigt. eighter leave all pins unconnected or connected to ground\n"
+	(text_box "Design Note: V_SYS dips under load. If it dips below 2.6V (which happens when the PMIC increases DVDD and VLED at the same time, VSYS dips below 2.6V and the PMIC shuts down. Make capacitors on VSYS larger to have less dipping. "
+		(exclude_from_sim no)
+		(at 162.56 96.52 0)
+		(size 35.56 17.78)
+		(margins 0.9525 0.9525 0.9525 0.9525)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(type color)
+			(color 57 232 255 1)
+		)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "951f48e9-b6bf-4bec-adcd-a30dd0c20184")
+	)
+	(text_box "LDO is not used. eighter leave all pins unconnected or connected to ground\n"
 		(exclude_from_sim no)
 		(at 300.99 120.65 0)
 		(size 34.29 7.62)
@@ -4202,7 +4223,7 @@
 		)
 		(fill
 			(type color)
-			(color 157 255 172 1)
+			(color 255 186 249 1)
 		)
 		(effects
 			(font

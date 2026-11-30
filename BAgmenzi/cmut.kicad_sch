@@ -1082,7 +1082,7 @@
 	(text_box "V_GAP = V_sig - V_bottom\n\nje nach config. zw. -30 und 60V (+30V Puls = 0 bis 90V)\n"
 		(exclude_from_sim no)
 		(at 209.55 26.67 0)
-		(size 39.37 12.7)
+		(size 39.37 10.16)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width 0)
@@ -1122,7 +1122,7 @@
 		)
 		(uuid "7b2f19cc-a0f2-4c63-90e0-cb5c700c5b91")
 	)
-	(text_box "the common electrode is on pad 1\nTX is on pad 4\nRX is on pad 7\n\nBOT_EL = GND (?)"
+	(text_box "the common electrode is on pad 1\nTX is on pad 4\nRX is on pad 7\n\nBOT_EL = GND "
 		(exclude_from_sim no)
 		(at 193.04 113.03 0)
 		(size 29.21 17.78)

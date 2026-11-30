@@ -169,6 +169,11 @@ static uint8_t                ppg_ch_n_samples[I2C_MUX_MAX_CHANNELS];
  *  is built. */
 static uint32_t               ppg_batch_timestamp = 0;
 
+/* TIMESTAMP OF THE LAST INTB EDGE, TAKEN IN THE GPIO ISR (µS). THE STREAMING
+ * LOOP COPIES IT INTO ppg_batch_timestamp. THE NEXT INTB COMES ONLY AFTER THE
+ * NEXT BATCH (32 MS AT 125 HZ), LONG AFTER THE COPY. */
+static volatile uint32_t      ppg_intb_ts = 0;
+
 /*
  * Shared FIFO queue – cleared and re-used for each channel read in turn.
  */
@@ -236,6 +241,8 @@ static void ppg_intb_isr(const struct device *dev,
     ARG_UNUSED(dev);
     ARG_UNUSED(cb);
     ARG_UNUSED(pins);
+    /* TIMESTAMP IN THE ISR: NO THREAD-SCHEDULING LATENCY */
+    ppg_intb_ts = k_cyc_to_us_floor32(k_cycle_get_32());
     k_sem_give(&ppg_intb_sem);
 }
 
@@ -609,7 +616,9 @@ static void ppg_streaming_thread(void *arg1, void *arg2, void *arg3)
             }
 
             /* Batch ready — timestamp it now, before the I2C read-out latency. */
-            ppg_batch_timestamp = k_cyc_to_us_floor32(k_cycle_get_32());
+            /* WAS: k_cyc_to_us_floor32(k_cycle_get_32()) HERE IN THE THREAD.
+             * NOW: THE VALUE TAKEN IN ppg_intb_isr() AT THE INTB EDGE. */
+            ppg_batch_timestamp = ppg_intb_ts;
 
             /* Read PPG_SAMPLES_PER_PKT samples from every active channel. */
             for (uint8_t ch = 0; ch < I2C_MUX_MAX_CHANNELS; ch++) {

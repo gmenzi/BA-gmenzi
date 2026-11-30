@@ -120,8 +120,14 @@ typedef struct {
 static wulpus_xfer_buf_t m_rx_buf[WULPUS_NUMBER_OF_XFERS * WULPUS_MAX_FRAMES];
 
 /** @brief Per-frame acquisition timestamp (µs), captured in the SPI thread when
- *  the frame is received, so the ring-buffer queueing delay does not skew it. */
+ *  the frame is received, so the ring-buffer queueing delay does not skew it.
+ *  (NOW TAKEN IN THE DATA_READY ISR, SEE wulpus_isr_ts.) */
 static uint32_t m_frame_ts[WULPUS_MAX_FRAMES];
+
+/* TIMESTAMP OF THE LAST DATA_READY EDGE, TAKEN IN THE GPIO ISR (µS). THE SPI
+ * THREAD COPIES IT INTO m_frame_ts. SAFE WITHOUT A LOCK: THE MSP RAISES THE
+ * NEXT DATA_READY ONLY AFTER THE CURRENT SPI TRANSFER IS DONE. */
+static volatile uint32_t wulpus_isr_ts = 0;
 
 /** @brief SPI TX buffer – holds MSP430 configuration, repeated for all 4 TXs */
 static uint8_t m_tx_buf[WULPUS_BYTES_PER_XFER];
@@ -221,6 +227,8 @@ static void data_rdy_gpio_cb(const struct device *dev,
     ARG_UNUSED(pins);
 
     if (wulpus_active) {
+        /* TIMESTAMP IN THE ISR: NO THREAD-SCHEDULING LATENCY */
+        wulpus_isr_ts = k_cyc_to_us_floor32(k_cycle_get_32());
         k_sem_give(&wulpus_data_rdy_sem);
     }
 }
@@ -247,7 +255,9 @@ static void wulpus_spi_thread(void *a, void *b, void *c)
         /* Timestamp frame acquisition here (≈ first sample), not at BLE-forward
          * time, so the ring-buffer queueing delay doesn't skew it. Stored for
          * the slot being filled; the BLE thread reads it back per frame. */
-        m_frame_ts[buffer_counter] = k_cyc_to_us_floor32(k_cycle_get_32());
+        /* WAS: k_cyc_to_us_floor32(k_cycle_get_32()) HERE IN THE THREAD.
+         * NOW: THE VALUE TAKEN IN data_rdy_gpio_cb() AT THE DATA_READY EDGE. */
+        m_frame_ts[buffer_counter] = wulpus_isr_ts;
 
         for (int i = 0; i < WULPUS_NUMBER_OF_XFERS; i++) {
             uint8_t *rx = m_rx_buf[buffer_counter * WULPUS_NUMBER_OF_XFERS + i].buffer;
@@ -523,6 +533,8 @@ void wulpus_set_msp_config(const uint8_t *config, uint16_t len)
     /* If DATA_READY rose while the link was down, that edge was ignored and
      * the MSP430 is still waiting for its SPI transfer. */
     if (gpio_pin_get_dt(&host_data_rdy) == 1) {
+        /* NO ISR FOR THIS EDGE: TIMESTAMP NOW (FIRST FRAME AFTER START ONLY) */
+        wulpus_isr_ts = k_cyc_to_us_floor32(k_cycle_get_32());
         k_sem_give(&wulpus_data_rdy_sem);
     }
 

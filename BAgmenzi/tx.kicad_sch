@@ -3163,7 +3163,7 @@
 		)
 		(uuid "992eefc3-07b3-47cc-9fb2-236ab990ac3f")
 	)
-	(text_box "for direct filtering (-HV)we need C to shield pulser from -HV. with indirect biasing we dont need it. \n\nD_direct: 10nF"
+	(text_box "for direct biasing (-HV)we need C to shield pulser from -HV. with indirect biasing we dont need it. \n\nC_direct: 10nF"
 		(exclude_from_sim no)
 		(at 233.68 13.97 0)
 		(size 22.86 19.05)
