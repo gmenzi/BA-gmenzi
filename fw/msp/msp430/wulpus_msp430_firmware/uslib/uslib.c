@@ -503,8 +503,8 @@ bool triggerUsAcq(void)
     startTimerFast();
 
     // Wait for any of the events
-    waitEvent((SAPH_SEQ_ACQ_DONE_EVENT)  ||
-              (UUPS_INTERRUPT_DBG_EVENT) ||
+    waitEvent((SAPH_SEQ_ACQ_DONE_EVENT)  |
+              (UUPS_INTERRUPT_DBG_EVENT) |
               (HS_PLL_UNLOCK_EVENT), false, LPM0_bits);
     // FIX: LOGICAL || MADE THIS WAIT FOR BIT 0 (TIMER_SLOW_CCR0_EVENT) = NEXT PERIOD START
     // Configure GPIOs after conversion
