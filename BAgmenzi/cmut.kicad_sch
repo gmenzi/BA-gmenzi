@@ -1103,8 +1103,8 @@
 	)
 	(text_box "with direct biasing propably need component to shield opamp from hv. \nAC-Coupling blocks bias, R(100Ohm) limits current)"
 		(exclude_from_sim no)
-		(at 144.78 36.83 0)
-		(size 40.64 10.16)
+		(at 209.55 39.37 0)
+		(size 39.37 10.16)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width 0)
@@ -1124,7 +1124,7 @@
 	)
 	(text_box "the common electrode is on pad 1\nTX is on pad 4\nRX is on pad 7\n\nBOT_EL = GND "
 		(exclude_from_sim no)
-		(at 193.04 113.03 0)
+		(at 217.17 83.82 0)
 		(size 29.21 17.78)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
@@ -1142,31 +1142,10 @@
 		)
 		(uuid "bdc319b3-cf84-42c9-be2e-68d4296dc0b2")
 	)
-	(text_box "1: TX\n2: RX\n3: Bottom_electrode\n"
-		(exclude_from_sim no)
-		(at 153.67 63.5 0)
-		(size 22.86 8.89)
-		(margins 0.9525 0.9525 0.9525 0.9525)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(fill
-			(type color)
-			(color 255 158 90 1)
-		)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "cb17717c-18ae-4f9e-99ba-c1a91950503c")
-	)
 	(text_box "-HV on TX can damage pulser.\nwhen Pulser_EN = LOW, the -30V are pulled to the pulser"
 		(exclude_from_sim no)
-		(at 44.45 33.02 0)
-		(size 21.59 15.24)
+		(at 209.55 52.07 0)
+		(size 39.37 7.62)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width 0)
@@ -1274,7 +1253,7 @@
 	)
 	(wire
 		(pts
-			(xy 173.99 86.36) (xy 173.99 85.09)
+			(xy 185.42 86.36) (xy 185.42 82.55)
 		)
 		(stroke
 			(width 0)
@@ -1344,7 +1323,7 @@
 	)
 	(wire
 		(pts
-			(xy 180.34 96.52) (xy 180.34 91.44)
+			(xy 180.34 96.52) (xy 180.34 87.63)
 		)
 		(stroke
 			(width 0)
@@ -1374,7 +1353,7 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 91.44) (xy 180.34 91.44)
+			(xy 88.9 87.63) (xy 180.34 87.63)
 		)
 		(stroke
 			(width 0)
@@ -1454,7 +1433,7 @@
 	)
 	(wire
 		(pts
-			(xy 191.77 86.36) (xy 173.99 86.36)
+			(xy 191.77 86.36) (xy 185.42 86.36)
 		)
 		(stroke
 			(width 0)
@@ -1464,7 +1443,7 @@
 	)
 	(wire
 		(pts
-			(xy 134.62 85.09) (xy 173.99 85.09)
+			(xy 140.97 82.55) (xy 185.42 82.55)
 		)
 		(stroke
 			(width 0)
@@ -1554,16 +1533,6 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 91.44) (xy 88.9 87.63)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9df128a1-b9af-4cd6-bdb2-d747233a9b06")
-	)
-	(wire
-		(pts
 			(xy 123.19 30.48) (xy 128.27 30.48)
 		)
 		(stroke
@@ -1624,17 +1593,7 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 101.6) (xy 191.77 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c0f2d5b4-3082-4418-922b-a4d816d4db55")
-	)
-	(wire
-		(pts
-			(xy 124.46 93.98) (xy 134.62 93.98)
+			(xy 124.46 93.98) (xy 140.97 93.98)
 		)
 		(stroke
 			(width 0)
@@ -1654,7 +1613,7 @@
 	)
 	(wire
 		(pts
-			(xy 134.62 85.09) (xy 134.62 93.98)
+			(xy 140.97 82.55) (xy 140.97 93.98)
 		)
 		(stroke
 			(width 0)
@@ -1664,7 +1623,7 @@
 	)
 	(wire
 		(pts
-			(xy 144.78 100.33) (xy 190.5 100.33)
+			(xy 144.78 101.6) (xy 191.77 101.6)
 		)
 		(stroke
 			(width 0)
@@ -1684,23 +1643,13 @@
 	)
 	(wire
 		(pts
-			(xy 144.78 100.33) (xy 144.78 104.14)
+			(xy 144.78 101.6) (xy 144.78 104.14)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "f3e70d1e-6b65-4ff5-9b10-e2a5300f565d")
-	)
-	(wire
-		(pts
-			(xy 190.5 100.33) (xy 190.5 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fab11623-6e84-451d-9b8e-89689edac4aa")
 	)
 	(global_label "+HV"
 		(shape input)
@@ -3189,10 +3138,9 @@
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
-		(fields_autoplaced yes)
 		(uuid "e6c3cd43-225c-4fbe-80ed-361a42669893")
 		(property "Reference" "TP8"
-			(at 149.86 102.8699 90)
+			(at 149.86 107.442 90)
 			(effects
 				(font
 					(size 1.27 1.27)

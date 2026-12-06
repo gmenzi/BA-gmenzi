@@ -1653,13 +1653,13 @@
 		(at 161.29 93.2)
 		(descr "SMD pad as test Point, diameter 1.0mm")
 		(tags "test point SMD pad")
-		(property "Reference" "+HV1"
-			(at -0.015 -2.175 90)
+		(property "Reference" "+HV"
+			(at -0.09 -2.175 90)
 			(layer "F.SilkS")
 			(uuid "27f52564-cad8-452e-b459-60c3cd75f824")
 			(effects
 				(font
-					(size 1 0.8)
+					(size 0.8 0.8)
 					(thickness 0.15)
 				)
 			)
@@ -4860,8 +4860,8 @@
 		(at 140.8 92.25)
 		(descr "SMD pad as test Point, diameter 1.0mm")
 		(tags "test point SMD pad")
-		(property "Reference" "VRX1"
-			(at 0 -1.45 0)
+		(property "Reference" "VRX"
+			(at 2.05 0.025 90)
 			(layer "F.SilkS")
 			(uuid "d339088a-0c7b-4d7c-b2db-c0d612671805")
 			(effects
@@ -8969,13 +8969,13 @@
 		(at 164.05 93.15)
 		(descr "SMD pad as test Point, diameter 1.0mm")
 		(tags "test point SMD pad")
-		(property "Reference" "-HV2"
+		(property "Reference" "-HV"
 			(at -0.05 -2.225 90)
 			(layer "F.SilkS")
 			(uuid "05c5a78f-d8d5-4e81-845d-b3a47b6c4167")
 			(effects
 				(font
-					(size 1 0.8)
+					(size 0.8 0.8)
 					(thickness 0.15)
 				)
 			)
@@ -9929,8 +9929,8 @@
 		(at 156.55 92.25)
 		(descr "SMD pad as test Point, diameter 1.0mm")
 		(tags "test point SMD pad")
-		(property "Reference" "VLED1"
-			(at 0 -1.448 0)
+		(property "Reference" "VLED"
+			(at -1.875 0 90)
 			(layer "F.SilkS")
 			(uuid "71d85a13-903c-453d-9367-8f9a36ba56a0")
 			(effects
@@ -41989,7 +41989,7 @@
 			(pintype "input")
 			(solder_mask_margin 0)
 			(solder_paste_margin 0)
-			(uuid "07b442b4-55a2-4a98-9e3a-9ce19e6f8d2a")
+			(uuid "870a5f03-344e-4f0f-b9b5-c8eb34f95605")
 		)
 		(pad "6" smd rect
 			(at -1.125 -0.0187 90)
@@ -42000,7 +42000,7 @@
 			(pintype "input")
 			(solder_mask_margin 0)
 			(solder_paste_margin 0)
-			(uuid "07b442b4-55a2-4a98-9e3a-9ce19e6f8d2a")
+			(uuid "c53d2a73-0c03-4f08-94ce-63d00af787ae")
 		)
 		(pad "6" smd rect
 			(at 1.125 -0.0187 90)
@@ -42011,7 +42011,7 @@
 			(pintype "input")
 			(solder_mask_margin 0)
 			(solder_paste_margin 0)
-			(uuid "07b442b4-55a2-4a98-9e3a-9ce19e6f8d2a")
+			(uuid "5dd2b66e-75f3-489b-850b-51c860c3cc1d")
 		)
 		(pad "6" smd rect
 			(at 2.32 2.2113 90)
@@ -42022,7 +42022,7 @@
 			(pintype "input")
 			(solder_mask_margin 0)
 			(solder_paste_margin 0)
-			(uuid "07b442b4-55a2-4a98-9e3a-9ce19e6f8d2a")
+			(uuid "9ab33af7-447a-4a03-b542-b1e067dc6a04")
 		)
 		(pad "6" thru_hole oval
 			(at 3.575 -0.0187 180)
@@ -42034,7 +42034,7 @@
 			(pinfunction "SHIELD")
 			(pintype "input")
 			(solder_mask_margin 0.1016)
-			(uuid "07b442b4-55a2-4a98-9e3a-9ce19e6f8d2a")
+			(uuid "dd21c151-93ba-42c4-a8dc-24f93ed4908f")
 		)
 		(embedded_fonts no)
 		(embedded_files

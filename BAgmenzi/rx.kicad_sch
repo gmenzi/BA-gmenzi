@@ -7179,7 +7179,7 @@
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board yes)
-		(dnp yes)
+		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "bbf5b154-ba41-41d8-80bb-cb51b148c576")
 		(property "Reference" "U2"
