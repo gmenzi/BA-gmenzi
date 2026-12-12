@@ -100,6 +100,9 @@ def _build_runtime_dataframe(loaded: LoadedBioFile) -> pd.DataFrame:
         "tx_rx_id",
         "wulpus_counter",
         "wulpus_timestamp",
+        "ppg",
+        "ppg_counter",
+        "ppg_timestamp",
     }
     ultrasound_signal_names = [
         sig_name for sig_name in signals if sig_name not in _NON_ULTRASOUND_SIGNALS

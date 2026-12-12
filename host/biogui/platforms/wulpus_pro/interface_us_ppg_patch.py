@@ -48,7 +48,7 @@ from biogui.utils import InterfaceModule, PlatformConfig
 logger = logging.getLogger(__name__)
 
 # -gm TRUE: START ONLY PPG (NO WULPUS / MSP CONFIG), E.G. CROSSTALK REFERENCE
-PPG_ONLY = False   
+PPG_ONLY = False    
 
 # ── WULPUS configuration ───────────────────────────────────────────────────
 wulpus_config = create_default_biceps_wulpus_uss_config()

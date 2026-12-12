@@ -78,11 +78,11 @@
       .topoff_t = MAX77654_T_TOPOFF_0MIN,        /* Topoff timer period. */ \
  \
       /* M8: 15 MA IS THE MINIMUM. KEEP IT UNTIL THE BATTERY CAPACITY IS KNOWN, THEN USE AT MOST 1C */ \
-      .fast_chg_cc = MAX77654_CHG_CC_15MA,       /* Fast-charge constant current setting. */ \
-      .fast_chg_cc_jeita = MAX77654_CHG_CC_15MA, /* JEITA fast-charge constant current setting. */ \
+      .fast_chg_cc = MAX77654_CHG_CC_187MA5,       /* Fast-charge constant current setting. */ /* 380 MAH CELL: 0.5C */ \
+      .fast_chg_cc_jeita = MAX77654_CHG_CC_90MA, /* JEITA fast-charge constant current setting. */ \
       .fast_chg_cv = MAX77654_CHG_CV_4V2,        /* Fast-charge battery voltage regulation. */ /* M8: 4.2 V, STANDARD LI-PO. SENSEI: 3.6 V */ \
       .fast_chg_cv_jeita = MAX77654_CHG_CV_4V05, /* JEITA fast-charge battery voltage regulation. */ /* M8: 150 MV LOWER WHEN WARM OR COOL. SENSEI: 4.0 V */ \
-      .t_fast_chg = MAX77654_T_FAST_CHG_3H,      /* Fast-charge safety timer. */ \
+      .t_fast_chg = MAX77654_T_FAST_CHG_5H,      /* Fast-charge safety timer. */ \
  \
       .preq_i = MAX77654_I_PQ_10PERCENT, /* Prequalifaction charge current, as a percent of cc current*/ \
       .preq_v_th = MAX77654_CHG_PQ_3V0,  /* Prequalifaction voltage threshold */ \
