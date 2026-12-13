@@ -12,5 +12,5 @@ _backup_vor_lcsc_fix
 CLAUDE.md
 docs
 fw/nrf/**/build*/
-CAD
+
 *.theia-workspace
